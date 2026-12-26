@@ -188,7 +188,8 @@ The same profile also drives [Pi](https://pi.dev). `tools/sync/sync.ts` manages 
 
 Pi reads its skills from `~/.agents/skills`, the links the Codex sync makes.
 API keys stay in each machine's `auth.json`, which the sync never reads. Add them with `pi auth login <provider>`.
-Pi has no subagents, so skills that delegate work, such as review-loop, do not fully work there.
+In T3 Code, Pi starts subagents with T3's `delegate_task`, so skills that delegate work, such as review-loop, can use them.
+Pi has no subagents of its own, so in a plain terminal it does that work itself.
 
 ## Sync between machines
 
