@@ -1,6 +1,6 @@
 ---
 name: marketplace-listing
-description: "Drafts Facebook Marketplace listings: identifies the item, prices it against retail and sold comps, and writes the title and description. Use when the user wants to sell or list something, hands over a UPC, model number, or product photo, asks what an item is worth, or asks for bulk pricing tiers. Drafts only."
+description: "Drafts Facebook Marketplace listings: identifies the item, prices it against retail and sold comps, and writes the title and description. Use when the user wants to sell or list something, hands over a UPC, model number, or product photo, asks what an item is worth, or asks for bulk pricing tiers, or, where the listing-photos skill is missing, hands over item photos to fix up. Drafts only."
 ---
 
 # Marketplace listing
@@ -25,7 +25,8 @@ and date. `{city}` below stands for that city.
 already folds in freight, pallet fees, and storage, not an itemized buy.
 
 When the user hands over item photos for the listing, prepare them with the **listing-photos**
-skill. The model number and UPC it reads from label close-ups feed step 1.
+skill. Only colton-desktop has it; on any other machine, follow
+[references/photo-hand-off.md](references/photo-hand-off.md) instead. The model number and UPC it reads from label close-ups feed step 1.
 
 Condition defaults to new and sealed. Ask when the item looks used.
 
