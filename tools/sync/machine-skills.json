@@ -1,0 +1,7 @@
+{
+  "machines": ["redwood", "colton-desktop", "coltons-macbook-air"],
+  "skills": {
+    "control-ios": ["coltons-macbook-air"],
+    "listing-photos": ["colton-desktop"]
+  }
+}

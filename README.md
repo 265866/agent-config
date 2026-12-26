@@ -1,6 +1,7 @@
-# claude-config
+# agent-config
 
-My Claude Code profile: instructions, skills, agents, playbooks, and helper tools.
+My coding agent profile: instructions, skills, agents, playbooks, and helper tools.
+It is written for Claude Code, and a sync tool sets up OpenAI Codex CLI and Pi from it.
 
 This repo is the `~/.claude` directory itself.
 Clone it into place, and Claude Code loads every instruction, skill, and agent on its next start.
@@ -45,7 +46,7 @@ but `.gitignore` keeps them out of the repo.
 On a machine that has never run `claude`:
 
 ```bash
-git clone git@github.com:265866/claude-config.git ~/.claude
+git clone git@github.com:265866/agent-config.git ~/.claude
 ```
 
 If `~/.claude` already exists:
@@ -53,7 +54,7 @@ If `~/.claude` already exists:
 ```bash
 cd ~/.claude
 git init -b main
-git remote add origin git@github.com:265866/claude-config.git
+git remote add origin git@github.com:265866/agent-config.git
 git fetch
 git checkout -f main
 ```
@@ -62,11 +63,13 @@ git checkout -f main
 > `git checkout -f` replaces your local `CLAUDE.md`, `settings.json`, and any other tracked file.
 > Untracked runtime files stay as they are.
 
-On any machine other than the MacBook, leave out the control-ios skill, which only works with a device plugged into the Mac:
+Then apply the profile to the machine. Run this again after every pull; the sync-profile skill does that on each machine.
 
 ```bash
-git -C ~/.claude sparse-checkout set --no-cone '/*' '!/skills/control-ios/'
+bun ~/.claude/tools/sync/sync.ts            # add --dry-run to see the plan first
 ```
+
+It leaves out skills that belong to other machines, then sets up [Codex](#codex) and [Pi](#pi).
 
 The `tools/workflow/watch-pr` tool installs the workflow dependencies the first time it runs.
 To run the tests or typecheck before that, install them first:
@@ -75,6 +78,20 @@ To run the tests or typecheck before that, install them first:
 cd ~/.claude/tools/workflow
 bun install --frozen-lockfile
 ```
+
+## Machine-only skills
+
+`tools/sync/machine-skills.json` names your machines and the skills that only some of them get.
+A skill that is not listed goes to every machine.
+A machine's name is its hostname in lowercase up to the first dot, or on a Mac its `scutil --get LocalHostName`.
+Add a new machine under `machines` first. Until then, the sync leaves its skills as they are and exits 1.
+
+- `control-ios` is only on the MacBook, because it drives a device plugged into the Mac.
+- `listing-photos` is only on the desktop.
+  On other machines, the marketplace-listing skill hands photos to the desktop over SSH and T3 Code.
+
+The sync leaves the other skills out with a git sparse checkout, so git still tracks them and commits keep them.
+It reports a left-out skill that has local edits instead of removing it.
 
 ## Agent Chrome
 
@@ -140,13 +157,7 @@ curl -fsSL https://chatgpt.com/codex/install.sh | sh    # Linux and macOS
 irm https://chatgpt.com/codex/install.ps1 | iex         # Windows
 ```
 
-Then run the sync, and run it again after every pull. The sync-profile skill does that on each machine.
-
-```bash
-bun ~/.claude/tools/codex/sync.ts            # add --dry-run to see the plan first
-```
-
-`tools/codex/sync.ts` manages these files and leaves everything else in them alone:
+`tools/sync/sync.ts` runs `tools/codex/sync.ts` for `~/.codex`, and for `~/.codex-t3` where T3 Code gives Codex its own home. That script manages these files and leaves everything else in them alone:
 
 - `~/.codex/AGENTS.md`: a short Codex adapter preamble, then `CLAUDE.md`, then `rules/*.md`.
   The preamble maps Claude Code's tool names to Codex's and says where the profile root is.
@@ -166,6 +177,18 @@ It refuses to overwrite a hand-written `AGENTS.md`, `hooks.json`, or agent file,
 Codex talks to Taproot at `http://100.127.97.59:8317/v1`, the same gateway `settings.json` gives Claude Code, with gpt-6.3-astra at xhigh effort.
 Taproot authorizes by Tailscale device, so the bearer token in `config.toml` is a placeholder and not a secret.
 Web search and compaction also go through Taproot.
+
+## Pi
+
+The same profile also drives [Pi](https://pi.dev). `tools/sync/sync.ts` manages these files in `~/.pi/agent`, and skips a machine without that folder:
+
+- `AGENTS.md`: a short Pi adapter preamble, then `CLAUDE.md`, then `rules/*.md`.
+- `models.json`: the providers in `tools/sync/pi/models.json`. Other providers stay, and so do fields the profile does not set, such as an API key.
+- `settings.json`: the default provider, model, and thinking level, and the extension that lists only chosen OpenRouter models. Other settings stay.
+
+Pi reads its skills from `~/.agents/skills`, the links the Codex sync makes.
+API keys stay in each machine's `auth.json`, which the sync never reads. Add them with `pi auth login <provider>`.
+Pi has no subagents, so skills that delegate work, such as review-loop, do not fully work there.
 
 ## Sync between machines
 
@@ -189,6 +212,7 @@ On the other machine, with `~/.claude` on `main`, pull it:
 ```bash
 cd ~/.claude
 git pull --ff-only --no-rebase --no-autostash origin main
+bun tools/sync/sync.ts
 ```
 
 Or tell Claude "sync profile". The sync-profile skill commits and pushes this machine's changes, pulls them on each other machine it can reach over SSH, then shows which commit each one is on.
