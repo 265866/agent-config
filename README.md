@@ -157,7 +157,9 @@ curl -fsSL https://chatgpt.com/codex/install.sh | sh    # Linux and macOS
 irm https://chatgpt.com/codex/install.ps1 | iex         # Windows
 ```
 
-`tools/sync/sync.ts` runs `tools/codex/sync.ts` for `~/.codex`, and for `~/.codex-t3` where T3 Code gives Codex its own home. That script manages these files and leaves everything else in them alone:
+`tools/sync/sync.ts` runs `tools/codex/sync.ts` for `~/.codex`. On a machine with `~/.codex-t3`, where T3 Code gives Codex its own home, it syncs that folder instead and leaves `~/.codex` to the ChatGPT app and its ChatGPT sign-in.
+To run `tools/codex/sync.ts` directly on such a machine, set `CODEX_HOME=~/.codex-t3`, because it defaults to `~/.codex`.
+That script manages these files and leaves everything else in the folder alone:
 
 - `~/.codex/AGENTS.md`: a short Codex adapter preamble, then `CLAUDE.md`, then `rules/*.md`.
   The preamble maps Claude Code's tool names to Codex's and says where the profile root is.

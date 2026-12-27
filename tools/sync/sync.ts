@@ -41,16 +41,16 @@ async function step(name: string, run: () => Action[] | Promise<Action[]>): Prom
 await step(`skills on ${machine}`, () => applyMachineSkills(profileRoot, machine, loadMachineSkills(), dryRun));
 if (dryRun) console.log("The Codex plan below does not count skills that this step would add or leave out.");
 
-// T3 Code on the MacBook gives Codex its own home, ~/.codex-t3.
-const codexHomes = [path.join(homedir(), ".codex"), path.join(homedir(), ".codex-t3")].filter((home, i) => i === 0 || existsSync(home));
-for (const home of codexHomes) {
-  const codex = Bun.spawnSync([process.execPath, path.join(import.meta.dir, "..", "codex", "sync.ts"), ...args], {
-    env: { ...process.env, CODEX_HOME: home },
-    stdout: "inherit",
-    stderr: "inherit",
-  });
-  failed ||= codex.exitCode !== 0;
-}
+// Where T3 Code has its own Codex home, ~/.codex belongs to the ChatGPT app, which must stay on its
+// ChatGPT sign-in instead of Taproot.
+const t3CodexHome = path.join(homedir(), ".codex-t3");
+const codexHome = existsSync(t3CodexHome) ? t3CodexHome : path.join(homedir(), ".codex");
+const codex = Bun.spawnSync([process.execPath, path.join(import.meta.dir, "..", "codex", "sync.ts"), ...args], {
+  env: { ...process.env, CODEX_HOME: codexHome },
+  stdout: "inherit",
+  stderr: "inherit",
+});
+failed ||= codex.exitCode !== 0;
 
 await step("pi", async () => {
   // Imported here because it loads sync-lib.ts, whose dependency the Codex sync installs.

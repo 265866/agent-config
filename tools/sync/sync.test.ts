@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Action } from "../codex/sync-lib.ts";
@@ -159,12 +159,11 @@ function runSync(...args: string[]) {
   return { exit: result.exitCode, out: result.stdout.toString() + result.stderr.toString() };
 }
 
-test("the whole command sets up skills, both Codex homes, and Pi", () => {
+test("the whole command sets up skills, Codex, and Pi", () => {
   const map = loadMachineSkills();
   for (const skill of Object.keys(map.skills)) write(join(profile, "skills", skill, "SKILL.md"), "---\ndescription: x\n---\n");
   git("add", "-A");
   git("commit", "-qm", "machine skills");
-  mkdirSync(join(home, ".codex-t3"), { recursive: true });
   mkdirSync(piDir, { recursive: true });
 
   expect(runSync("--dry-run").exit).toBe(0);
@@ -172,11 +171,22 @@ test("the whole command sets up skills, both Codex homes, and Pi", () => {
 
   const { exit, out } = runSync();
   expect({ exit, out }).toMatchObject({ exit: 0 });
-  for (const file of [".codex/AGENTS.md", ".codex-t3/AGENTS.md", ".pi/agent/AGENTS.md"]) expect(existsSync(join(home, file))).toBe(true);
+  for (const file of [".codex/AGENTS.md", ".pi/agent/AGENTS.md"]) expect(existsSync(join(home, file))).toBe(true);
   const excluded = excludedSkills(map, currentMachine());
   for (const skill of Object.keys(map.skills)) {
     expect(existsSync(join(home, ".agents", "skills", skill, "SKILL.md"))).toBe(!excluded.includes(skill));
   }
+});
+
+test("a separate T3 Code Codex home is the only one synced, so the ChatGPT app keeps ~/.codex", () => {
+  const appConfig = join(home, ".codex", "config.toml");
+  write(appConfig, 'model = "app-choice"\n');
+  mkdirSync(join(home, ".codex-t3"), { recursive: true });
+  const { exit, out } = runSync();
+  expect({ exit, out }).toMatchObject({ exit: 0 });
+  expect(readFileSync(join(home, ".codex-t3", "config.toml"), "utf8")).toContain("taproot");
+  expect(readFileSync(appConfig, "utf8")).toBe('model = "app-choice"\n');
+  expect(readdirSync(join(home, ".codex"))).toEqual(["config.toml"]);
 });
 
 test("a failed skills step still lets Codex and Pi sync, and the command exits 1", () => {
