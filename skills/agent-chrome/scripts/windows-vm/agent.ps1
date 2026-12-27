@@ -7,7 +7,8 @@ if ($ProfileName -cnotmatch '^[a-z0-9][a-z0-9-]{0,31}$') { throw "Bad profile na
 $root = 'C:\agent-chrome'
 $dir = Join-Path $root "profiles\$ProfileName"
 $chrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
-$profileArgument = '--user-data-dir=' + [regex]::Escape($dir) + '("|\s|$)'
+# Chrome can restart itself with its own quoting, --user-data-dir="<dir>", so a quote may follow the equals sign.
+$profileArgument = '--user-data-dir="?' + [regex]::Escape($dir) + '("|\s|$)'
 
 # The browser process is chrome.exe with this profile; its helper processes carry --type=.
 function Get-BrowserProcess {
